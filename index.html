@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>极速24点</title>
+    <style>
+        :root {
+            --table-bg: #1a6b3c;
+            --table-felt: #1e7b44;
+            --gold: #ffd700;
+            --card-bg: #fffff0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--table-bg);
+            background-image: radial-gradient(circle, var(--table-felt) 0%, var(--table-bg) 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 顶部状态栏 */
+        .header {
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-box {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #aaa;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .timer-warn {
+            color: #ff4d4d;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* 游戏主区域 */
+        .game-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 扑克牌区域 */
+        .cards-area {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .poker-card {
+            width: 80px;
+            height: 120px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            border: 2px solid #ccc;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5px;
+            position: relative;
+            transition: transform 0.3s;
+            cursor: default;
+        }
+
+        .poker-card.red {
+            color: #d00;
+        }
+
+        .poker-card.black {
+            color: #000;
+        }
+
+        .card-corner {
+            font-size: 1.2em;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .card-corner-bottom {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .card-center {
+            font-size: 2.5em;
+            text-align: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* 难度选择区 */
+        .difficulty-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            flex: none;
+            width: auto;
+        }
+
+        .diff-btn.active {
+            border-color: var(--gold);
+            background: rgba(255, 215, 0, 0.2);
+            color: var(--gold);
+        }
+
+        /* 表达式显示区 */
+        .expression-display {
+            width: 100%;
+            min-height: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            padding: 10px 15px;
+            font-size: 1.8em;
+            text-align: right;
+            color: white;
+            word-break: break-all;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        /* 按钮组 */
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 0;
+            font-size: 1.3em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.1s;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-num {
+            background: #333;
+            color: white;
+        }
+
+        .btn-op {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-action {
+            background: #27ae60;
+            color: white;
+            font-size: 1.1em;
+        }
+
+        .btn-stop {
+            background: #c0392b;
+            color: white;
+            font-size: 1.1em;
+        }
+
+        .btn-clear {
+            background: #7f8c8d;
+            color: white;
+        }
+
+        .btn-no-solution {
+            background: #8e44ad;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            line-height: 1.1;
+            padding: 5px 0;
+        }
+
+        .btn-no-solution span {
+            font-size: 1.8em;
+        }
+
+        .developer-mark {
+            width: 100%;
+            text-align: center;
+            font-size: 0.7em;
+            color: rgba(255, 255, 255, 0.3);
+            padding: 10px 0;
+        }
+
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+        }
+
+        .modal-content button {
+            background: var(--table-bg);
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 开始弹窗专用样式 */
+        .start-difficulty-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .start-diff-btn {
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 8px;
+            background: #eee;
+            border: 2px solid #ccc;
+            color: #555;
+        }
+
+        .start-diff-btn.active {
+            border-color: var(--table-bg);
+            background: var(--table-bg);
+            color: white;
+        }
+
+        .start-game-btn {
+            background: #27ae60 !important;
+            font-size: 1.2em;
+            padding: 12px 30px;
+            border-radius: 30px;
+            margin-top: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .rules-text {
+            text-align: left;
+            font-size: 0.9em;
+            line-height: 1.5;
+            color: #666;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 400px) {
+            .poker-card {
+                width: 65px;
+                height: 100px;
+            }
+
+            .card-center {
+                font-size: 2em;
+            }
+
+            button {
+                padding: 12px 0;
+                font-size: 1.1em;
+            }
+
+            .expression-display {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="stat-box">
+            <div class="stat-label">分数</div>
+            <div class="stat-value" id="score">200</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">本轮用时</div>
+            <div class="stat-value" id="roundTime">0s</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">全局计时</div>
+            <div class="stat-value" id="totalTime">0s</div>
+        </div>
+        <div class="stat-box" style="cursor: pointer;" onclick="showHelp()">
+            <div class="stat-label">❓帮助</div>
+            <div class="stat-value" style="font-size: 1.2em;">玩法</div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="cards-area" id="cardsArea">
+            <!-- 扑克牌将通过JS动态生成 -->
+        </div>
+
+        <!-- 游戏内切换难度 -->
+        <div class="difficulty-select">
+            <button class="diff-btn active" onclick="setDifficulty('easy')">简单</button>
+            <button class="diff-btn" onclick="setDifficulty('normal')">普通</button>
+            <button class="diff-btn" onclick="setDifficulty('hard')">困难</button>
+        </div>
+
+        <div class="expression-display" id="expressionDisplay">&nbsp;</div>
+
+        <div class="controls">
+            <div class="btn-row" id="numBtns">
+                <!-- 数字按钮通过JS动态生成 -->
+            </div>
+            <div class="btn-row">
+                <button class="btn-op" onclick="appendExpr('+')">+</button>
+                <button class="btn-op" onclick="appendExpr('-')">-</button>
+                <button class="btn-op" onclick="appendExpr('*')">×</button>
+                <button class="btn-op" onclick="appendExpr('/')">÷</button>
+                <button class="btn-op" onclick="appendExpr('(')">(</button>
+                <button class="btn-op" onclick="appendExpr(')')">)</button>
+                <button class="btn-clear" onclick="clearExpr()">C</button>
+                <button class="btn-no-solution" onclick="claimNoSolution()"><span>❌</span>无解</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn-action" onclick="submitExpr()">提交</button>
+                <button class="btn-stop" onclick="stopGame()">停止游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="developer-mark">开发者:wxw</div>
+
+    <!-- 开始弹窗 (重构：包含难度选择和玩法介绍) -->
+    <div class="modal" id="startModal">
+        <div class="modal-content">
+            <h2>♠ 极速24点 ♥</h2>
+            <p style="color:#888; margin-bottom:10px;">请先选择游戏难度</p>
+
+            <div class="start-difficulty-group">
+                <button class="start-diff-btn active" onclick="selectStartDifficulty('easy', this)">简单</button>
+                <button class="start-diff-btn" onclick="selectStartDifficulty('normal', this)">普通</button>
+                <button class="start-diff-btn" onclick="selectStartDifficulty('hard', this)">困难</button>
+            </div>
+
+            <div class="rules-text">
+                <strong>📜 游戏玩法：</strong><br>
+                1. 系统会发出4张扑克牌。<br>
+                2. 点击对应数字和运算符（包括小括号）组成算式。<br>
+                3. 算式结果必须等于24，且必须使用全部4张牌。<br>
+                4. 60秒内算出可获得时间奖励分，超时无奖励。<br>
+                5. 全局计时超过2分钟，每秒扣除1分。<br>
+                6. 算错或误点“无解”扣除20分，分数归零则游戏结束。<br>
+                <span style="color:#8e44ad;">💡 困难模式下可能真的无解，判断正确无解+50分！</span>
+            </div>
+
+            <button class="start-game-btn" id="startGameBtn" onclick="startGame()">开始游戏</button>
+        </div>
+    </div>
+
+    <!-- 帮助弹窗 -->
+    <div class="modal hidden" id="helpModal">
+        <div class="modal-content">
+            <h2>游戏玩法</h2>
+            <div class="rules-text">
+                1. 系统会发出4张扑克牌，简单/普通模式保证有解。<br>
+                2. 点击对应数字和运算符（包括小括号）组成算式。<br>
+                3. 算式结果必须等于24，且必须使用全部4张牌。<br>
+                4. 60秒内算出可获得时间奖励分，超时无奖励。<br>
+                5. 全局计时超过2分钟，每秒扣除1分。<br>
+                6. 算错或误点“无解”扣除20分，分数归零则游戏结束。<br>
+                <span style="color:#8e44ad;">💡 困难模式下可能真的无解，判断正确无解+50分！</span>
+            </div>
+            <button onclick="closeHelp()">知道了</button>
+        </div>
+    </div>
+
+    <!-- 结束弹窗 -->
+    <div class="modal hidden" id="endModal">
+        <div class="modal-content">
+            <h2>游戏结束</h2>
+            <p>你的最终得分是: <span id="finalScore" style="color:red; font-size:2em;">0</span> 分</p>
+            <button onclick="location.reload()">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        let currentCards = [];   // 当前4张牌的面值
+        let currentSuits = [];   // 当前4张牌的花色
+        let expression = "";     // 当前表达式字符串
+        let usedNums = [];       // 表达式中已使用的数字
+        let score = 200;        // 总分 (初始设为200分)
+        let roundStartTime = 0;  // 本轮开始时间
+        let gameStartTime = 0;   // 游戏开始时间
+        let roundTimer = null;   // 轮计时器
+        let totalTimer = null;   // 全局计时器
+        let isPlaying = false;   // 游戏进行中标志
+        let currentDifficulty = 'easy'; // 当前难度
+
+        // 音效生成器 (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(freq, type, duration) {
+            if (!isPlaying) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        // 模拟发牌的唰唰声
+        function playDealSound() {
+            if (!isPlaying) return;
+            const bufferSize = audioCtx.sampleRate * 0.1; // 0.1秒的噪音
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.5; // 生成白噪音
+            }
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000; // 低通滤波使声音变闷，更像纸牌
+
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+            source.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            source.start(audioCtx.currentTime);
+            source.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playClick() { playSound(600, 'sine', 0.1); }
+        function playSuccess() { playSound(523, 'sine', 0.1); setTimeout(() => playSound(659, 'sine', 0.1), 100); setTimeout(() => playSound(784, 'sine', 0.2), 200); }
+        function playError() { playSound(200, 'sawtooth', 0.3); }
+        function playGameOver() { playSound(400, 'sine', 0.2); setTimeout(() => playSound(300, 'sine', 0.2), 200); setTimeout(() => playSound(200, 'sine', 0.5), 400); }
+
+        // 开始界面选择难度
+        function selectStartDifficulty(level, btnElement) {
+            currentDifficulty = level;
+            document.querySelectorAll('.start-diff-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            // 同步更新游戏内的难度按钮状态
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.innerText === getDifficultyName(level)) btn.classList.add('active');
+            });
+        }
+
+        // 游戏内切换难度
+        function setDifficulty(level) {
+            currentDifficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // 辅助函数：获取难度中文名
+        function getDifficultyName(level) {
+            if (level === 'easy') return '简单';
+            if (level === 'normal') return '普通';
+            if (level === 'hard') return '困难';
+            return '';
+        }
+
+        // 初始化游戏
+        function startGame() {
+            document.getElementById('startModal').classList.add('hidden');
+            isPlaying = true;
+            score = 200;
+            updateScore();
+            gameStartTime = Date.now();
+            startTotalTimer();
+            dealCards();
+        }
+
+        // 发牌逻辑
+        function dealCards() {
+            clearExpr();
+            let maxVal = currentDifficulty === 'easy' ? 9 : 13; // 简单模式最大是9，其他是13
+            let ensureSolvable = currentDifficulty !== 'hard';   // 困难模式不保证有解
+
+            do {
+                currentCards = [];
+                currentSuits = [];
+                const suits = ['♠', '♥', '♦', '♣'];
+                for (let i = 0; i < 4; i++) {
+                    const val = Math.floor(Math.random() * maxVal) + 1;
+                    currentCards.push(val);
+                    const suitIdx = Math.floor(Math.random() * 4);
+                    currentSuits.push(suits[suitIdx]);
+                }
+            } while (ensureSolvable && !canSolve24(currentCards.slice(0)));
+
+            renderCards();
+            renderNumBtns();
+            playDealSound();
+            roundStartTime = Date.now();
+            startRoundTimer();
+        }
+
+        // 渲染扑克牌
+        function renderCards() {
+            const area = document.getElementById('cardsArea');
+            area.innerHTML = '';
+            const displayValues = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+            currentSuits.forEach((suit, idx) => {
+                const val = currentCards[idx];
+                const displayVal = displayValues[val - 1];
+                const isRed = suit === '♥' || suit === '♦';
+
+                const card = document.createElement('div');
+                card.className = `poker-card ${isRed ? 'red' : 'black'}`;
+                card.innerHTML = `
+                <div class="card-corner">${displayVal}<br>${suit}</div>
+                <div class="card-center">${suit}</div>
+                <div class="card-corner card-corner-bottom">${displayVal}<br>${suit}</div>
+            `;
+                area.appendChild(card);
+            });
+        }
+
+        // 渲染数字按钮
+        function renderNumBtns() {
+            const area = document.getElementById('numBtns');
+            area.innerHTML = '';
+            currentCards.forEach((val, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-num';
+                btn.innerText = val;
+                // 标记按钮是否已被使用
+                btn.onclick = () => {
+                    if (!btn.classList.contains('used')) {
+                        appendExpr(val.toString(), idx);
+                        btn.classList.add('used');
+                        btn.style.opacity = '0.3';
+                    }
+                };
+                area.appendChild(btn);
+            });
+        }
+
+        // 追加表达式
+        function appendExpr(char, cardIdx = -1) {
+            playClick();
+            if (cardIdx !== -1) usedNums.push(cardIdx); // 记录使用了哪张牌
+            expression += char;
+            // 将 * 和 / 替换成 × 和 ÷ 显示，更美观
+            document.getElementById('expressionDisplay').innerText = expression.replace(/\*/g, '×').replace(/\//g, '÷');
+        }
+
+        // 声明无解
+        function claimNoSolution() {
+            const isSolvable = canSolve24(currentCards.slice(0));
+            if (!isSolvable) {
+                // 真的无解，奖励分数
+                playSuccess();
+                score += 50;
+                updateScore();
+                showNotice("判断正确！+50分");
+                dealCards();
+            } else {
+                // 有解却点无解，扣分
+                playError();
+                score -= 20;
+                updateScore();
+                showNotice("这局有解哦！-20分");
+                clearExpr();
+                checkGameOver();
+            }
+        }
+
+        // 清空表达式
+        function clearExpr() {
+            expression = "";
+            usedNums = [];
+            document.getElementById('expressionDisplay').innerHTML = "&nbsp;";
+            // 恢复数字按钮状态
+            document.querySelectorAll('.btn-num').forEach(btn => {
+                btn.classList.remove('used');
+                btn.style.opacity = '1';
+            });
+        }
+
+        // 提交验证
+        function submitExpr() {
+            if (usedNums.length !== 4) {
+                showNotice("必须使用全部4张牌！");
+                playError();
+                return;
+            }
+
+            try {
+                // 安全计算表达式
+                const result = eval(expression);
+                if (Math.abs(result - 24) < 0.0001) {
+                    // 答对
+                    playSuccess();
+                    const roundSeconds = (Date.now() - roundStartTime) / 1000;
+                    let earned = 100; // 基础分
+                    if (roundSeconds <= 60) {
+                        earned += Math.floor((60 - roundSeconds) * 2); // 时间奖励
+                    }
+                    score += earned;
+                    updateScore();
+                    showNotice(`正确！+${earned}分`);
+                    dealCards(); // 下一轮
+                } else {
+                    // 计算结果不是24
+                    playError();
+                    score -= 20;
+                    updateScore();
+                    showNotice(`结果错误！得${result.toFixed(2)}，-20分`);
+                    clearExpr();
+                    checkGameOver();
+                }
+            } catch (e) {
+                playError();
+                showNotice("算式格式错误！");
+                clearExpr();
+            }
+        }
+
+        // 计时器
+        function startRoundTimer() {
+            clearInterval(roundTimer);
+            roundTimer = setInterval(() => {
+                const t = Math.floor((Date.now() - roundStartTime) / 1000);
+                document.getElementById('roundTime').innerText = t + 's';
+            }, 1000);
+        }
+
+        function startTotalTimer() {
+            clearInterval(totalTimer);
+            totalTimer = setInterval(() => {
+                const t = Math.floor((Date.now() - gameStartTime) / 1000);
+                document.getElementById('totalTime').innerText = t + 's';
+                // 超过2分钟(120秒)开始扣分
+                if (t > 120) {
+                    score -= 1;
+                    updateScore();
+                    checkGameOver();
+                }
+                // 超时警告变色
+                if (t > 100) document.getElementById('totalTime').classList.add('timer-warn');
+            }, 1000);
+        }
+
+        function updateScore() {
+            document.getElementById('score').innerText = score;
+        }
+
+        function checkGameOver() {
+            if (score < 0) {
+                gameOver();
+            }
+        }
+
+        function stopGame() {
+            gameOver();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(roundTimer);
+            clearInterval(totalTimer);
+            playGameOver();
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        // 简易提示
+        function showNotice(msg) {
+            const display = document.getElementById('expressionDisplay');
+            const originalContent = display.innerText;
+            display.innerText = msg;
+            display.style.color = '#ffd700';
+            setTimeout(() => {
+                display.style.color = 'white';
+                if (expression === "") display.innerHTML = "&nbsp;";
+                else display.innerText = expression.replace(/\*/g, '×').replace(/\//g, '÷');
+            }, 1500);
+        }
+
+        // 帮助弹窗逻辑
+        function showHelp() { document.getElementById('helpModal').classList.remove('hidden'); }
+        function closeHelp() { document.getElementById('helpModal').classList.add('hidden'); }
+
+        // 暴力穷举判断4个数是否能算24点 (保证发牌一定有解)
+        function canSolve24(nums) {
+            if (nums.length === 1) {
+                return Math.abs(nums[0] - 24) < 0.0001;
+            }
+            for (let i = 0; i < nums.length; i++) {
+                for (let j = 0; j < nums.length; j++) {
+                    if (i === j) continue;
+                    const remaining = nums.filter((_, k) => k !== i && k !== j);
+                    const ops = [nums[i] + nums[j], nums[i] - nums[j], nums[i] * nums[j]];
+                    if (nums[j] !== 0) ops.push(nums[i] / nums[j]);
+                    for (const op of ops) {
+                        if (canSolve24([...remaining, op])) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+    </script>
+</body>
+
+</html>
